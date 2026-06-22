@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VAD Monitor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d0d0d;
+      color: #c0c0c0;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      gap: 28px;
+      user-select: none;
+    }
+
+    #label {
+      font-size: 11px;
+      letter-spacing: 6px;
+      color: #333;
+      text-transform: uppercase;
+    }
+
+    #status {
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: 3px;
+      padding: 14px 40px;
+      border-radius: 3px;
+      border: 1px solid #222;
+      background: #111;
+      color: #444;
+      transition: color 80ms, border-color 80ms;
+      min-width: 220px;
+      text-align: center;
+    }
+
+    #status.speech {
+      color: #5ecf6e;
+      border-color: #2a6635;
+    }
+
+    #status.silence {
+      color: #3a3a3a;
+      border-color: #1e1e1e;
+    }
+
+    #status.disconnected {
+      color: #6a3030;
+      border-color: #3a1a1a;
+    }
+
+    #meta {
+      font-size: 11px;
+      color: #2e2e2e;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+  <div id="label">VAD Monitor</div>
+  <div id="status" class="silence">● SILENCE</div>
+  <div id="meta">frames: 0 &nbsp;|&nbsp; speech: 0</div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const metaEl   = document.getElementById('meta');
+
+    let totalFrames  = 0;
+    let speechFrames = 0;
+
+    function connect() {
+      const ws = new WebSocket(`ws://${location.host}`);
+
+      ws.onmessage = ({ data }) => {
+        const { type } = JSON.parse(data);
+        totalFrames++;
+        if (type === 'SPEECH') {
+          speechFrames++;
+          statusEl.className   = 'speech';
+          statusEl.textContent = '● SPEECH';
+        } else {
+          statusEl.className   = 'silence';
+          statusEl.textContent = '● SILENCE';
+        }
+        metaEl.textContent = `frames: ${totalFrames} | speech: ${speechFrames}`;
+      };
+
+      ws.onclose = () => {
+        statusEl.className   = 'disconnected';
+        statusEl.textContent = '● DISCONNECTED';
+        // Reconnect after 2s if Node.js restarts
+        setTimeout(connect, 2000);
+      };
+
+      ws.onerror = () => ws.close();
+    }
+
+    connect();
+  </script>
+</body>
+</html>

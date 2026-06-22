@@ -1,0 +1,11 @@
+{
+  "captureRate": 48000,
+  "sampleRate": 16000,
+  "amplitudeMultiplier": 4,
+  "calibrationMs": 1500,
+  "sileroThreshold": 0.5,
+  "outputDir": "./recordings",
+  "guiPort": 3000,
+  "deviceName": "auto",
+  "outputGain": 2.0
+}
